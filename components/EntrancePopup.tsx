@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { WhatsAppButton } from './WhatsAppButton';
+import { HelpPopupButton } from './HelpPopupButton';
 import { VideoTestimonialsCarousel } from './VideoTestimonialsCarousel';
 import { Representante, REPRESENTANTE_PADRAO } from '../representantes';
 
@@ -496,7 +497,8 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
         </a>
       </div>
 
-      <WhatsAppButton representante={representante} />
+      <HelpPopupButton isVisible={showFloatingCta} />
+      <WhatsAppButton representante={representante} isVisible={showFloatingCta} />
 
       {/* Popup de Depoimentos em Vídeo (Full Screen) */}
       {isVideoPopupOpen && (

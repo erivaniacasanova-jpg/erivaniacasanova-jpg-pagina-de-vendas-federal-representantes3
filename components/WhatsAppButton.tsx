@@ -3,9 +3,13 @@ import { REPRESENTANTES, REPRESENTANTE_PADRAO, Representante } from '../represen
 
 interface WhatsAppButtonProps {
   representante?: Representante;
+  isVisible?: boolean;
 }
 
-export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({ representante: propRepresentante }) => {
+export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
+  representante: propRepresentante,
+  isVisible = true,
+}) => {
   const [representante, setRepresentante] = useState<Representante>(propRepresentante || REPRESENTANTE_PADRAO);
 
   useEffect(() => {
@@ -43,7 +47,13 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({ representante: p
       href={urlWa}
       target="_blank"
       rel="noopener noreferrer"
-      className="fixed bottom-24 sm:bottom-20 right-5 sm:right-6 z-50 transition-transform hover:scale-110 flex items-center justify-center drop-shadow-2xl"
+      aria-hidden={!isVisible}
+      tabIndex={isVisible ? 0 : -1}
+      className={`fixed bottom-24 sm:bottom-20 right-5 sm:right-6 z-50 transition-all duration-300 hover:scale-110 flex items-center justify-center drop-shadow-2xl ${
+        isVisible
+          ? 'opacity-100 translate-y-0 pointer-events-auto'
+          : 'opacity-0 translate-y-4 pointer-events-none'
+      }`}
       aria-label="Contato WhatsApp"
     >
       <svg className="w-16 h-16" viewBox="0 0 32 32" fill="none">

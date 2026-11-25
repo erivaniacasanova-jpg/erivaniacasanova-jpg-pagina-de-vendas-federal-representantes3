@@ -12,6 +12,12 @@ export const REPRESENTANTES: Record<string, Representante> = {
     whatsapp: "5584981321396",
     linkCadastro: "https://associarse.com.br"
   },
+  "135302": {
+    id: "135302",
+    nome: "Antonia Erivania Delmiro Jacinto",
+    whatsapp: "558498410187",
+    linkCadastro: "https://associarse.com.br/135302"
+  },
   "96016": {
     id: "96016",
     nome: "Alex Lourenço",
@@ -53,14 +59,7 @@ export const REPRESENTANTES: Record<string, Representante> = {
     nome: "Gilmar Goncalves De Paula",
     whatsapp: "5522998914547",
     linkCadastro: "https://associarse.com.br/191651"
-  },
-
-  "135302": {
-      id: "135302",
-      nome: "Antonia Erivania Delmiro Jacinto",
-      whatsapp: "558498410187",
-      linkCadastro: "https://associarse.com.br/135302"
-    },
+  }
 };
 
 // Define o representante padrão que aparece quando acessam a raiz do site (ex: /)
