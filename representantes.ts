@@ -60,6 +60,13 @@ export const REPRESENTANTES: Record<string, Representante> = {
     whatsapp: "5522998914547",
     linkCadastro: "https://associarse.com.br/191651"
   }
+
+  "164146": {
+      id: "164146",
+      nome: "Wanessa Kristiny Chagas Faustino",
+      whatsapp: "5563992182456",
+      linkCadastro: "https://associarse.com.br/164146"
+    },
 };
 
 // Define o representante padrão que aparece quando acessam a raiz do site (ex: /)
