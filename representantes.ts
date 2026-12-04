@@ -53,7 +53,7 @@ export const REPRESENTANTES: Record<string, Representante> = {
     nome: "Gilmar Goncalves De Paula",
     whatsapp: "5522998914547",
     linkCadastro: "https://associarse.com.br/191651"
-  }
+  },
 
   "164146": {
       id: "164146",
