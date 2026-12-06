@@ -48,6 +48,12 @@ export const REPRESENTANTES: Record<string, Representante> = {
       whatsapp: "558498410187",
       linkCadastro: "https://associarse.com.br/135302"
     },
+  "192218": {
+      id: "192218",
+      nome: "Jean Barreto Gabriel",
+      whatsapp: "5521975969506",
+     linkCadastro: "https://barretoconecta.associarse.com.br"
+    },
   "3685": {
       id: "3685",
       nome: "Gustavo Santos Paiva",
