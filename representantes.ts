@@ -47,6 +47,12 @@ export const REPRESENTANTES: Record<string, Representante> = {
       nome: "José Fernando Dos Santos Silva",
       whatsapp: "556291476631",
      linkCadastro: "https://associarse.com.br/117623"
+    },
+  "137126": {
+      id: "137126",
+      nome: "Pablo De Carvalho Ferreira",
+      whatsapp: "5521991787186",
+     linkCadastro: "https://associarse.com.br/137126"
   }
 };
 
