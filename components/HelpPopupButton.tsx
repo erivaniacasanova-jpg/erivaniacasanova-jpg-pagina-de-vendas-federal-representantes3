@@ -8,6 +8,7 @@ interface HelpPopupButtonProps {
 export const HelpPopupButton: React.FC<HelpPopupButtonProps> = ({ isVisible = true }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isIframeLoading, setIsIframeLoading] = useState(true);
+  const [showFallback, setShowFallback] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -30,8 +31,17 @@ export const HelpPopupButton: React.FC<HelpPopupButtonProps> = ({ isVisible = tr
 
   const handleOpen = () => {
     setIsIframeLoading(true);
+    setShowFallback(false);
     setIsOpen(true);
   };
+
+  // Se o conteúdo incorporado não carregar (ex.: bloqueio de iframe no ambiente),
+  // oferece abrir o mesmo endereço em nova guia em vez de deixar a janela vazia.
+  useEffect(() => {
+    if (!isOpen || !isIframeLoading) return;
+    const timer = window.setTimeout(() => setShowFallback(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, isIframeLoading]);
 
   const handleClose = () => {
     setIsOpen(false);
@@ -42,7 +52,7 @@ export const HelpPopupButton: React.FC<HelpPopupButtonProps> = ({ isVisible = tr
       {/* Botão flutuante de ajuda + balão de orientação posicionados acima do WhatsApp */}
       <div
         aria-hidden={!isVisible}
-        className={`fixed bottom-[176px] sm:bottom-[160px] right-5 sm:right-6 z-50 flex flex-col items-end gap-2.5 pointer-events-none transition-all duration-300 ${
+        className={`fixed bottom-[176px] sm:bottom-[160px] right-5 sm:right-6 z-[70] flex flex-col items-end gap-2.5 pointer-events-none transition-all duration-300 ${
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
         }`}
       >
@@ -97,7 +107,7 @@ export const HelpPopupButton: React.FC<HelpPopupButtonProps> = ({ isVisible = tr
           aria-modal="true"
           aria-label="Como funciona"
           onClick={handleClose}
-          className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4 md:p-6"
+          className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4 md:p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -114,9 +124,25 @@ export const HelpPopupButton: React.FC<HelpPopupButtonProps> = ({ isVisible = tr
             </button>
 
             {/* Indicador discreto de carregamento antes do conteúdo aparecer */}
-            {isIframeLoading && (
+            {isIframeLoading && !showFallback && (
               <div className="absolute inset-0 z-10 bg-white flex items-center justify-center pointer-events-none">
                 <div className="w-8 h-8 rounded-full border-[3px] border-slate-200 border-t-[#16a34a] animate-spin" />
+              </div>
+            )}
+
+            {showFallback && isIframeLoading && (
+              <div className="absolute inset-0 z-10 bg-white flex flex-col items-center justify-center gap-4 px-6 text-center">
+                <p className="text-slate-800 font-bold text-base sm:text-lg">
+                  Veja como funciona
+                </p>
+                <a
+                  href="https://comofunciona.suanetturbinada.com.br"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-sm sm:text-base py-3.5 px-7 rounded-2xl shadow-lg tracking-wide uppercase transition-colors"
+                >
+                  Abrir como funciona
+                </a>
               </div>
             )}
 

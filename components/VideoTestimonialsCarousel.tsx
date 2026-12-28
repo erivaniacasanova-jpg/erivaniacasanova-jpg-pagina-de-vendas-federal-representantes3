@@ -239,7 +239,7 @@ export const VideoTestimonialsCarousel: React.FC = () => {
     >
       <div className="max-w-4xl mx-auto text-center px-4 mb-6">
         <h3 className="text-xl md:text-2xl font-black text-white leading-tight">
-          Veja o que nossos associados estão falando. Toque em qualquer vídeo para assistir com som.
+          Veja o que nossos associados estão falando. <span className="swipe-hint text-purple-300 text-sm md:text-base">arraste e toque para assistir com som →</span>
         </h3>
       </div>
 
@@ -253,7 +253,7 @@ export const VideoTestimonialsCarousel: React.FC = () => {
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUpOrLeave}
         onMouseLeave={handleMouseUpOrLeave}
-        className="w-full overflow-x-auto no-scrollbar py-3 px-4 sm:px-6 cursor-grab active:cursor-grabbing flex gap-3 sm:gap-4 select-none"
+        className="snap-row w-full overflow-x-auto no-scrollbar py-3 px-4 sm:px-6 cursor-grab active:cursor-grabbing flex gap-3 sm:gap-4 select-none"
         style={{
           WebkitOverflowScrolling: 'touch',
           touchAction: 'pan-x pan-y',

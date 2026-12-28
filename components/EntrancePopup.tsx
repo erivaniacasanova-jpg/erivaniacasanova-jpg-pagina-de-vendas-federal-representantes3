@@ -11,6 +11,51 @@ interface EntrancePopupProps {
   representante?: Representante;
 }
 
+interface RevealProps {
+  children: React.ReactNode;
+  variant?: 'up' | 'left' | 'right' | 'zoom';
+  delay?: number;
+  className?: string;
+}
+
+/** Revela o conteúdo com movimento suave quando ele entra na tela ao rolar. */
+const Reveal: React.FC<RevealProps> = ({ children, variant = 'up', delay = 0, className = '' }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const variantClass = variant === 'left' ? 'reveal-left' : variant === 'right' ? 'reveal-right' : variant === 'zoom' ? 'reveal-zoom' : '';
+  return (
+    <div
+      ref={ref}
+      className={`reveal ${variantClass} ${visible ? 'is-visible' : ''} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+};
+
 interface DraggablePhotoRowProps {
   id: string;
   items: { src: string; alt: string }[];
@@ -57,7 +102,7 @@ const DraggablePhotoRow: React.FC<DraggablePhotoRowProps> = ({
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUpOrLeave}
       onMouseLeave={handleMouseUpOrLeave}
-      className="w-full overflow-x-auto no-scrollbar py-2 px-4 sm:px-6 cursor-grab active:cursor-grabbing flex gap-3 sm:gap-4 select-none"
+      className="snap-row w-full overflow-x-auto no-scrollbar py-2 px-4 sm:px-6 cursor-grab active:cursor-grabbing flex gap-3 sm:gap-4 select-none"
       style={{
         WebkitOverflowScrolling: 'touch',
         touchAction: 'pan-x pan-y',
@@ -68,7 +113,7 @@ const DraggablePhotoRow: React.FC<DraggablePhotoRowProps> = ({
       {items.map((item, idx) => (
         <div
           key={idx}
-          className={`w-[44vw] min-w-[155px] max-w-[210px] h-56 sm:w-48 sm:h-64 shrink-0 rounded-2xl overflow-hidden border-2 ${borderColorClass} bg-slate-900 shadow-sm select-none transition-colors`}
+          className={`w-[44vw] min-w-[155px] max-w-[210px] h-56 sm:w-48 sm:h-64 shrink-0 rounded-2xl overflow-hidden border-2 ${borderColorClass} bg-slate-900 shadow-sm select-none transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_40px_rgba(124,58,237,0.35)]`}
         >
           <img
             src={item.src}
@@ -97,10 +142,13 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
   const [isVideoPopupOpen, setIsVideoPopupOpen] = useState(false);
   const [showFloatingCta, setShowFloatingCta] = useState(false);
   const [isAtFinalSection, setIsAtFinalSection] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(maxScroll > 0 ? Math.min(1, scrollY / maxScroll) : 0);
 
       // 1. Oculto no topo, visível após primeira rolagem
       if (scrollY > 40) {
@@ -179,7 +227,17 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
       className="w-full bg-[#060713] text-slate-100 min-h-screen relative"
     >
       
-      <div className="w-full">
+      {/* Barra de progresso da leitura */}
+      <div className="fixed top-0 left-0 right-0 h-1 z-[60] bg-white/5 pointer-events-none">
+        <div
+          className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-fuchsia-500 transition-[width] duration-150 ease-out"
+          style={{ width: `${scrollProgress * 100}%` }}
+        />
+      </div>
+
+      <div className="w-full relative">
+        {/* Brilho ambiente do topo */}
+        <div aria-hidden="true" className="glow-pulse pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] max-w-[130vw] h-[420px] rounded-full bg-purple-600/25 blur-[110px]" />
 
         {/* SEÇÃO PRINCIPAL - Imagem do Título R2 */}
         <div className="w-full pb-0">
@@ -187,7 +245,7 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
             <div className="max-w-4xl mx-auto text-center">
 
               {/* LOGOTIPO OFICIAL */}
-              <div className="flex justify-center mb-5 md:mb-6">
+              <div className="hero-in flex justify-center mb-5 md:mb-6 relative">
                 <img 
                   src="https://videos.suanetturbinada.com.br/Background.webp" 
                   alt="Federal Associados" 
@@ -204,13 +262,25 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
               </div>
 
               {/* TÍTULO PRINCIPAL ACIMA DA PRIMEIRA IMAGEM */}
-              <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold text-white text-center tracking-tight leading-snug mb-6 max-w-3xl mx-auto">
-                INTERNET E LIGAÇÕES ILIMITADAS PARA O SEU CELULAR VOCÊ ENCONTRA AQUI
+              <div className="hero-in hero-in-1 flex justify-center mb-4 relative">
+                <span className="inline-flex items-center gap-2 rounded-full border border-purple-400/40 bg-purple-500/10 px-4 py-1.5 text-[11px] sm:text-xs font-bold tracking-[0.18em] uppercase text-purple-200">
+                  Vivo <span className="text-fuchsia-400">•</span> TIM <span className="text-fuchsia-400">•</span> Claro
+                </span>
+              </div>
+              <h2 className="hero-in hero-in-2 relative text-[26px] sm:text-3xl md:text-4xl lg:text-5xl font-black text-white text-center tracking-tight leading-[1.12] mb-3 max-w-3xl mx-auto">
+                VOCÊ ESTÁ CANSADO DE PLANOS DE INTERNET CAROS E QUE{' '}
+                <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-fuchsia-400 bg-clip-text text-transparent">
+                  NÃO DURA O MÊS TODO?
+                </span>
               </h2>
+              <p className="hero-in hero-in-3 relative text-sm sm:text-base md:text-lg text-slate-300 font-medium leading-relaxed mb-6 max-w-xl mx-auto text-center">
+                Descubra um mundo de vantagens com os planos de internet 4G e 5G da Federal Associados, nas coberturas Vivo, Claro e TIM.
+              </p>
               
               {/* IMAGEM PRINCIPAL DOS PLANOS */}
-              <div className="mb-6">
-                <div className="flex justify-center">
+              <Reveal variant="zoom" className="mb-6 relative">
+                <div aria-hidden="true" className="glow-pulse pointer-events-none absolute inset-x-8 top-10 bottom-10 rounded-[32px] bg-gradient-to-r from-blue-600/30 via-purple-600/30 to-fuchsia-600/30 blur-2xl" />
+                <div className="flex justify-center relative">
                   <img 
                     src="https://videos.suanetturbinada.com.br/planos.webp" 
                     alt="Planos Federal Associados - Internet Móvel Vivo, TIM e Claro" 
@@ -225,10 +295,10 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
                     className="rounded-2xl border border-purple-500/20"
                   />
                 </div>
-                <h1 className="text-sm sm:text-base font-bold text-slate-300 tracking-wide mt-3 text-center max-w-xl mx-auto">
+                <h1 className="relative text-sm sm:text-base font-bold text-slate-200 tracking-wide mt-4 text-center max-w-xl mx-auto">
                   Com a Federal Associados você tem Internet Móvel nas coberturas Vivo, TIM e Claro
                 </h1>
-              </div>
+              </Reveal>
 
               {/* CARDS DE BENEFÍCIOS */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 pb-6 max-w-3xl mx-auto">
@@ -237,9 +307,9 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
                   "Sem fidelidade",
                   "Sem comprovação de renda"
                 ].map((benefit, idx) => (
+                  <Reveal key={idx} delay={idx * 130} variant={idx === 0 ? 'left' : idx === 2 ? 'right' : 'up'}>
                   <div
-                    key={idx}
-                    className="flex items-center gap-3 p-4 bg-[#0d0f22] border border-purple-500/25 rounded-2xl shadow-sm"
+                    className="flex items-center gap-3 p-4 h-full bg-[#0d0f22] border border-purple-500/25 rounded-2xl shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/60 hover:shadow-[0_16px_36px_rgba(124,58,237,0.30)]"
                   >
                     <div className="flex-shrink-0 w-10 h-10 bg-purple-950/80 border border-purple-500/40 text-purple-300 rounded-full flex items-center justify-center">
                       <CheckCircle2 className="w-6 h-6 text-purple-300" />
@@ -248,13 +318,16 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
                       {benefit}
                     </p>
                   </div>
+                  </Reveal>
                 ))}
               </div>
 
+
               {/* E O MELHOR + IMAGEM FEDERALAPPS.JPG */}
-              <div className="max-w-3xl mx-auto text-center space-y-4 pt-2 pb-6">
-                <p className="text-xl md:text-2xl text-white font-black leading-snug tracking-wide uppercase">
-                  E o melhor
+              <Reveal className="max-w-3xl mx-auto text-center space-y-4 pt-2 pb-6">
+                <p className="text-xl md:text-3xl text-white font-black leading-snug tracking-tight">
+                  E o melhor: seus apps favoritos{' '}
+                  <span className="bg-gradient-to-r from-blue-400 to-fuchsia-400 bg-clip-text text-transparent">sem descontar da franquia</span>
                 </p>
                 <div className="flex justify-center">
                   <img 
@@ -267,12 +340,12 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
                     className="rounded-2xl border border-purple-500/20"
                   />
                 </div>
-              </div>
+              </Reveal>
 
               {/* BLOCO: TEXTO E BOTÃO COM A IMAGEM FEDERALCELULAR.JPEG */}
-              <div className="pt-2 pb-1 max-w-2xl mx-auto text-center space-y-6">
-                <p className="text-lg md:text-2xl text-white font-black leading-snug tracking-tight">
-                  Mais economia, mais internet, mais liberdade para você.
+              <Reveal className="pt-2 pb-1 max-w-2xl mx-auto text-center space-y-6">
+                <p className="text-xl md:text-3xl text-white font-black leading-snug tracking-tight">
+                  Mais economia, mais internet, <span className="bg-gradient-to-r from-blue-400 to-fuchsia-400 bg-clip-text text-transparent">mais liberdade</span> para você.
                 </p>
 
                 {/* IMAGEM FEDERALCELULAR.JPEG */}
@@ -288,12 +361,6 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
                   />
                 </div>
                 
-                <div className="pt-2 pb-0">
-                  <p className="text-base md:text-xl text-white font-bold text-center max-w-xl mx-auto">
-                    Você encontra aqui.
-                  </p>
-                </div>
-
                 {/* IMAGEM FEDERAL111.JPG */}
                 <div className="flex justify-center pt-4 pb-2">
                   <img 
@@ -306,7 +373,7 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
                     className="rounded-2xl border border-purple-500/20"
                   />
                 </div>
-              </div>
+              </Reveal>
 
             </div>
           </div>
@@ -316,11 +383,10 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
         <div className="w-full pb-10">
           <div className="w-full pt-4 pb-8 px-6">
             <div className="max-w-4xl mx-auto">
-              <div className="text-center space-y-8">
+              <Reveal className="text-center space-y-8">
                 <div className="text-lg md:text-xl text-slate-200 font-semibold space-y-4 max-w-3xl mx-auto">
-                  <p>Aqui, sua internet dura o mês inteiro.</p>
-                  <p>Planos com benefícios exclusivos para você.</p>
-                  <p>Internet móvel tanto para área urbana como rural.</p>
+                  <p className="text-white font-black text-xl md:text-3xl tracking-tight">Aqui, sua internet dura o mês inteiro.</p>
+                  <p className="text-slate-300">Franquia grande, benefícios exclusivos e cobertura para área urbana e rural, onde houver sinal da operadora escolhida.</p>
                   
                   <h2 className="text-white font-black text-xl md:text-2xl pt-2">
                     Por que confiar na Federal Associados?
@@ -328,27 +394,27 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
 
                   {/* CARDS DE CREDIBILIDADE */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 pb-2 max-w-2xl mx-auto text-slate-100 font-bold">
-                    <div className="bg-[#0d0f22] border border-purple-500/25 rounded-2xl p-4 shadow-sm flex items-center justify-center text-center">
+                    <div className="bg-[#0d0f22] border border-purple-500/25 rounded-2xl p-4 shadow-sm flex items-center justify-center text-center transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/60 hover:shadow-[0_16px_36px_rgba(124,58,237,0.30)]">
                       +14 anos de atuação
                     </div>
-                    <div className="bg-[#0d0f22] border border-indigo-500/25 rounded-2xl p-4 shadow-sm flex items-center justify-center text-center">
+                    <div className="bg-[#0d0f22] border border-indigo-500/25 rounded-2xl p-4 shadow-sm flex items-center justify-center text-center transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/60 hover:shadow-[0_16px_36px_rgba(124,58,237,0.30)]">
                       +100 mil brasileiros conectados
                     </div>
-                    <div className="bg-[#0d0f22] border border-purple-500/25 rounded-2xl p-4 shadow-sm flex items-center justify-center text-center">
+                    <div className="bg-[#0d0f22] border border-purple-500/25 rounded-2xl p-4 shadow-sm flex items-center justify-center text-center transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/60 hover:shadow-[0_16px_36px_rgba(124,58,237,0.30)]">
                       5 troféus de reconhecimento
                     </div>
                   </div>
 
                   <p className="pt-2 text-slate-300 font-medium">
-                    A Federal Associados possui parceria com as grandes operadoras de internet do Brasil: Vivo, TIM e Claro.
+                    A Federal Associados trabalha com as grandes operadoras do Brasil: Vivo, TIM e Claro.
                   </p>
                 </div>
-              </div>
+              </Reveal>
             </div>
           </div>
 
           {/* SEÇÃO CHIPS / OPERADORAS */}
-          <div className="w-full max-w-4xl mx-auto mb-4 space-y-6 pt-6">
+          <Reveal variant="zoom" className="w-full max-w-4xl mx-auto mb-4 space-y-6 pt-6">
              <div className="text-center px-4 space-y-6">
                 
                 <div className="flex justify-center py-2">
@@ -364,10 +430,10 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
 
                 <div className="space-y-4 text-center max-w-3xl mx-auto">
                   <p className="text-base md:text-xl text-slate-200 font-semibold leading-relaxed">
-                    Ao se tornar um de nossos associados, você terá acesso à mesma cobertura das operadoras, porém terá acesso a um plano com condições muito mais vantajosas, pois o plano que você irá escolher será vinculado diretamente em nosso CNPJ.
+                    Como associado, você usa a mesma cobertura das operadoras, mas com condições de plano empresarial: o plano escolhido fica vinculado ao CNPJ da Federal Associados. É assim que você navega muito mais, pagando menos.
                   </p>
-                  <p className="text-lg md:text-2xl text-white font-bold leading-relaxed">
-                    Escolha seu plano hoje mesmo e conecte-se a uma internet turbinada de verdade.
+                  <p className="text-lg md:text-2xl text-white font-black leading-relaxed tracking-tight">
+                    Escolha seu plano hoje e conecte-se a uma internet turbinada de verdade.
                   </p>
                   
                   {/* IMAGEM TODOBRASIL.JPEG */}
@@ -404,9 +470,28 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
                   <p className="text-sm md:text-base text-slate-300 font-medium pt-1">
                     Escolha entre chip físico ou eSIM, conforme a opção disponível para o seu aparelho.
                   </p>
+
+                  {/* COMO FUNCIONA EM 3 PASSOS */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 text-left">
+                    {[
+                      { n: '1', t: 'Escolha seu plano', d: 'Vivo, TIM ou Claro, na cobertura que funciona para você.' },
+                      { n: '2', t: 'Faça seu cadastro', d: 'Online, sem consulta ao SPC/SERASA e sem comprovar renda.' },
+                      { n: '3', t: 'Receba e navegue', d: 'Chip físico em casa ou eSIM, conforme o seu aparelho.' },
+                    ].map((step, idx) => (
+                      <Reveal key={step.n} delay={idx * 140}>
+                        <div className="h-full bg-[#0d0f22] border border-purple-500/25 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/60">
+                          <div className="w-9 h-9 mb-3 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 text-white font-black flex items-center justify-center shadow-lg">
+                            {step.n}
+                          </div>
+                          <p className="text-white font-black text-sm md:text-base">{step.t}</p>
+                          <p className="text-slate-400 font-medium text-xs md:text-sm leading-relaxed mt-1">{step.d}</p>
+                        </div>
+                      </Reveal>
+                    ))}
+                  </div>
                 </div>
              </div>
-          </div>
+          </Reveal>
         </div>
 
         {/* ÁREA DOS CARROSSÉIS */}
@@ -415,8 +500,9 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
               
                <div className="w-full">
                   <div className="max-w-4xl mx-auto px-4 mb-3">
-                    <p className="text-sm md:text-base font-bold text-purple-300">
-                      Resultados e conversas reais no WhatsApp:
+                    <p className="text-base md:text-xl font-black text-white tracking-tight">
+                      Resultados e conversas reais no WhatsApp{' '}
+                      <span className="swipe-hint text-purple-300 text-sm md:text-base font-bold">arraste para o lado →</span>
                     </p>
                   </div>
                   <DraggablePhotoRow
@@ -429,8 +515,9 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
 
                <div className="w-full">
                   <div className="max-w-4xl mx-auto px-4 mb-3">
-                    <p className="text-sm md:text-base font-bold text-indigo-300">
-                      Nossos associados por todo o Brasil:
+                    <p className="text-base md:text-xl font-black text-white tracking-tight">
+                      Nossos associados por todo o Brasil{' '}
+                      <span className="swipe-hint text-indigo-300 text-sm md:text-base font-bold">arraste para o lado →</span>
                     </p>
                   </div>
                   <DraggablePhotoRow
@@ -450,31 +537,34 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
           ref={finalSectionRef}
           className="w-full bg-[#060713] py-14 px-6 text-center border-t border-purple-900/30 relative"
         >
-          <div className="max-w-3xl mx-auto">
-            <div className="space-y-3">
-              <p className="text-2xl md:text-3xl text-white font-black leading-tight tracking-tight">
-                Pronto para economizar e navegar muito mais?
+          <Reveal variant="zoom" className="max-w-3xl mx-auto relative">
+            <div aria-hidden="true" className="glow-pulse pointer-events-none absolute inset-x-10 -top-6 bottom-0 rounded-full bg-purple-600/20 blur-[80px]" />
+            <div className="space-y-3 relative">
+              <p className="text-[28px] md:text-4xl text-white font-black leading-tight tracking-tight">
+                Pronto para economizar e{' '}
+                <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-fuchsia-400 bg-clip-text text-transparent">navegar muito mais?</span>
               </p>
               <p className="text-base md:text-lg text-slate-300 font-semibold leading-relaxed">
-                Clique no botão abaixo para escolher o plano ideal para você.
+                Sem consulta ao SPC/SERASA, sem fidelidade e sem comprovar renda. Escolha seu plano agora.
               </p>
             </div>
 
             {/* BOTÃO DA SEÇÃO FINAL - APARECE QUANDO O VISITANTE CHEGA AO FINAL DA PÁGINA */}
-            <div className="pt-8 flex justify-center">
+            <div className="pt-8 flex flex-col items-center relative">
               <a 
                 href={getCadastroLink()}
                 target="_blank"
                 rel="noopener noreferrer"
                 id="btn-final-cta-turbinada"
-                className={`bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white font-black text-base sm:text-lg md:text-xl py-4 px-8 sm:py-5 sm:px-10 rounded-2xl shadow-2xl border border-purple-400/40 flex items-center justify-center gap-2 tracking-wider uppercase hover:opacity-95 active:scale-95 transition-all text-center whitespace-nowrap cursor-pointer select-none ${
-                  isAtFinalSection ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 pointer-events-none'
-                }`}
+                className="cta-shine bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white font-black text-base sm:text-lg md:text-xl py-4 px-8 sm:py-5 sm:px-10 rounded-2xl shadow-[0_20px_50px_rgba(99,102,241,0.50)] border border-purple-400/40 flex items-center justify-center gap-2 tracking-wider uppercase hover:opacity-95 hover:-translate-y-0.5 active:scale-95 transition-all text-center whitespace-nowrap cursor-pointer select-none"
               >
                 QUERO INTERNET TURBINADA
               </a>
+              <p className="mt-4 text-xs sm:text-sm text-slate-400 font-semibold">
+                Cadastro online <span className="text-purple-400">•</span> Chip físico ou eSIM <span className="text-purple-400">•</span> Cancele quando quiser
+              </p>
             </div>
-          </div>
+          </Reveal>
         </div>
       </div>
 
@@ -491,7 +581,7 @@ export const EntrancePopup: React.FC<EntrancePopupProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           id="btn-floating-cta-turbinada"
-          className="pointer-events-auto block bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white font-black text-base sm:text-lg md:text-xl py-4 px-7 sm:py-5 sm:px-10 rounded-2xl shadow-2xl border border-purple-400/40 flex items-center justify-center gap-2 tracking-wider uppercase hover:opacity-95 active:scale-95 transition-transform text-center whitespace-nowrap cursor-pointer select-none"
+          className="cta-shine pointer-events-auto block bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white font-black text-base sm:text-lg md:text-xl py-4 px-7 sm:py-5 sm:px-10 rounded-2xl shadow-2xl border border-purple-400/40 flex items-center justify-center gap-2 tracking-wider uppercase hover:opacity-95 active:scale-95 transition-transform text-center whitespace-nowrap cursor-pointer select-none"
         >
           QUERO INTERNET TURBINADA
         </a>
