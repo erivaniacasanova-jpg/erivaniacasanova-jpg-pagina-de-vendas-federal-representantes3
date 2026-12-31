@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { REPRESENTANTES, REPRESENTANTE_PADRAO, Representante } from '../representantes';
+import { buscarRepresentante, REPRESENTANTE_PADRAO, Representante } from '../representantes';
 
 interface WhatsAppButtonProps {
   representante?: Representante;
@@ -18,11 +18,23 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
       return;
     }
 
-    const pathId = window.location.pathname.replace('/', '').trim();
+    let cancelado = false;
+    const pathId = window.location.pathname.replace(/^\/+/g, '').trim();
 
-    if (pathId && REPRESENTANTES[pathId]) {
-      setRepresentante(REPRESENTANTES[pathId]);
+    if (!pathId) {
+      setRepresentante(REPRESENTANTE_PADRAO);
+      return;
     }
+
+    buscarRepresentante(pathId).then((rep) => {
+      if (!cancelado && rep) {
+        setRepresentante(rep);
+      }
+    });
+
+    return () => {
+      cancelado = true;
+    };
   }, [propRepresentante]);
 
   const mensagemTexto = "Olá, estou vindo do site da Federal Associados. Você poderia me explicar como funciona essa internet?";
