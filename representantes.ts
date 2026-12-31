@@ -44,17 +44,11 @@ export async function buscarRepresentante(
     const row = rows[0]
     if (!row || !row.NOME) return null
 
-    const idStr = String(row.ID)
-    const linkFallback =
-      idStr === "110956"
-        ? "https://associarse.com.br"
-        : `https://associarse.com.br/${idStr}`
-
     return {
-      id: idStr,
+      id: String(row.ID),
       nome: row.NOME,
       whatsapp: row.WHATSAPP ?? "",
-      linkCadastro: row.LINKDECADASTRO?.trim() || linkFallback,
+      linkCadastro: row.LINKDECADASTRO?.trim() || "",
     }
   } catch {
     return null
