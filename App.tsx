@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { EntrancePopup } from './components/EntrancePopup';
-import { REPRESENTANTES, REPRESENTANTE_PADRAO, Representante } from './representantes';
+import { buscarRepresentante, REPRESENTANTE_PADRAO, Representante } from './representantes';
 
 /**
  * App Component
- * Version 5.8.0 - Added strict route validation for valid IDs vs Not Found.
+ * Version 5.9.0 - Dynamic representative lookup from Supabase (paginadevendas).
  */
 const App: React.FC = () => {
   const [userName, setUserName] = useState('');
@@ -12,25 +12,38 @@ const App: React.FC = () => {
   const [naoEncontrado, setNaoEncontrado] = useState(false);
 
   // Rebuild trigger for total cache invalidation
-  const _forceRebuild = "v5.8.0_strict_routing_" + Date.now();
+  const _forceRebuild = "v5.9.0_supabase_routing_" + Date.now();
 
   useEffect(() => {
-    // 1. Pega o valor digitado após a barra na URL (remove barras extras e espaços)
-    const pathName = window.location.pathname.replace(/^\/+/g, '').toLowerCase().trim();
+    let cancelado = false;
 
-    if (!pathName) {
-      // Se a URL estiver limpa (raiz), usa o representante padrão (Francisco)
-      setRepresentante(REPRESENTANTE_PADRAO);
-      setNaoEncontrado(false);
-    } else if (REPRESENTANTES[pathName]) {
-      // Se o ID digitado existir na lista, carrega os dados dele
-      setRepresentante(REPRESENTANTES[pathName]);
-      setNaoEncontrado(false);
-    } else {
-      // Se digitou algo na URL mas o ID NÃO existe, ativa a tela de erro
-      setRepresentante(null);
-      setNaoEncontrado(true);
-    }
+    const carregarRepresentante = async () => {
+      // 1. Pega o valor digitado após a barra na URL (remove barras extras e espaços)
+      const pathName = window.location.pathname.replace(/^\/+/g, '').toLowerCase().trim();
+
+      if (!pathName) {
+        // Se a URL estiver limpa (raiz), usa o representante padrão (Francisco)
+        if (!cancelado) {
+          setRepresentante(REPRESENTANTE_PADRAO);
+          setNaoEncontrado(false);
+        }
+        return;
+      }
+
+      const rep = await buscarRepresentante(pathName);
+
+      if (cancelado) return;
+
+      if (rep) {
+        setRepresentante(rep);
+        setNaoEncontrado(false);
+      } else {
+        setRepresentante(null);
+        setNaoEncontrado(true);
+      }
+    };
+
+    carregarRepresentante();
 
     // 2. Trata navegação por Hash na página
     const handleHashChange = () => {
@@ -44,7 +57,10 @@ const App: React.FC = () => {
     };
 
     window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    return () => {
+      cancelado = true;
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, []);
 
   const handleAcceptEntrance = (name: string) => {
