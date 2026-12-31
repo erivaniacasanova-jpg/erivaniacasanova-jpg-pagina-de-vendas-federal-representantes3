@@ -18,35 +18,17 @@ export const REPRESENTANTES: Record<string, Representante> = {
     whatsapp: "558498410187",
     linkCadastro: "https://associarse.com.br/135302"
   },
-  "88389": {
-    id: "88389",
-    nome: "Wagner Cruz Vieira",
-    whatsapp: "5521996098857",
-    linkCadastro: "https://wagner.associarse.com.br"
-  },
   "114874": {
       id: "114874",
       nome: "Renato De Fátima De Oliveira",
       whatsapp: "5524999827813",
      linkCadastro: "https://associarse.com.br/114874"
     },
-  "192218": {
-      id: "192218",
-      nome: "Jean Barreto Gabriel",
-      whatsapp: "5521975969506",
-     linkCadastro: "https://barretoconecta.associarse.com.br"
-    },
   "109636": {
       id: "109636",
       nome: "Joao Marcio De Assafrao",
       whatsapp: "5521970792051",
      linkCadastro: "https://associarse.com.br/109636"
-    },
-  "117623": {
-      id: "117623",
-      nome: "José Fernando Dos Santos Silva",
-      whatsapp: "556291476631",
-     linkCadastro: "https://associarse.com.br/117623"
     },
   "137126": {
       id: "137126",
