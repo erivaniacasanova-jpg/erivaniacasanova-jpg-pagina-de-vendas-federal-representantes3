@@ -5,38 +5,58 @@ export interface Representante {
   linkCadastro: string
 }
 
-export const REPRESENTANTES: Record<string, Representante> = {
-  "110956": {
-    id: "110956",
-    nome: "Francisco Eliedisom Dos Santos",
-    whatsapp: "5584981321396",
-    linkCadastro: "https://associarse.com.br"
-  },
-  "135302": {
-    id: "135302",
-    nome: "Antonia Erivania Delmiro Jacinto",
-    whatsapp: "558498410187",
-    linkCadastro: "https://associarse.com.br/135302"
-  },
-  "114874": {
-      id: "114874",
-      nome: "Renato De Fátima De Oliveira",
-      whatsapp: "5524999827813",
-     linkCadastro: "https://associarse.com.br/114874"
-    },
-  "109636": {
-      id: "109636",
-      nome: "Joao Marcio De Assafrao",
-      whatsapp: "5521970792051",
-     linkCadastro: "https://associarse.com.br/109636"
-    },
-  "137126": {
-      id: "137126",
-      nome: "Pablo De Carvalho Ferreira",
-      whatsapp: "5521991787186",
-     linkCadastro: "https://associarse.com.br/137126"
-  }
-};
+const SUPABASE_URL = "https://cktcebakwzwiohuthriq.supabase.co"
+const SUPABASE_KEY = "sb_publishable_98xjOgi8OuiOfzGP5Xx5IQ_nfqofurm"
 
-// Define o representante padrão que aparece quando acessam a raiz do site (ex: /)
-export const REPRESENTANTE_PADRAO: Representante = REPRESENTANTES["110956"];
+export const REPRESENTANTE_PADRAO: Representante = {
+  id: "110956",
+  nome: "Francisco Eliedisom Dos Santos",
+  whatsapp: "5584981321396",
+  linkCadastro: "https://associarse.com.br",
+}
+
+type PaginaDeVendasRow = {
+  ID: number | string
+  NOME: string | null
+  WHATSAPP: string | null
+  LINKDECADASTRO: string | null
+}
+
+export async function buscarRepresentante(
+  id: string
+): Promise<Representante | null> {
+  const idNumero = Number(id)
+  if (!Number.isInteger(idNumero)) return null
+
+  const endpoint =
+    `${SUPABASE_URL}/rest/v1/paginadevendas` +
+    `?ID=eq.${encodeURIComponent(String(idNumero))}` +
+    `&select=ID,NOME,WHATSAPP,LINKDECADASTRO&limit=1`
+
+  try {
+    const res = await fetch(endpoint, {
+      headers: { apikey: SUPABASE_KEY },
+      cache: "no-store",
+    })
+    if (!res.ok) return null
+
+    const rows = (await res.json()) as PaginaDeVendasRow[]
+    const row = rows[0]
+    if (!row || !row.NOME) return null
+
+    const idStr = String(row.ID)
+    const linkFallback =
+      idStr === "110956"
+        ? "https://associarse.com.br"
+        : `https://associarse.com.br/${idStr}`
+
+    return {
+      id: idStr,
+      nome: row.NOME,
+      whatsapp: row.WHATSAPP ?? "",
+      linkCadastro: row.LINKDECADASTRO?.trim() || linkFallback,
+    }
+  } catch {
+    return null
+  }
+}
